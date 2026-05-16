@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Tracker">
+<meta name="theme-color" content="#c1604a">
+<title>Health Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #4a7c59;
+    --green-light: #e8f5ec;
+    --green-mid: #a8d4b4;
+    --orange: #c47c2b;
+    --orange-light: #fdf0e0;
+    --orange-mid: #f0c080;
+    --red: #b84040;
+    --red-light: #fdeaea;
+    --red-mid: #e8a0a0;
+    --terra: #c1604a;
+    --terra-light: #fdeae6;
+    --bg: #f7f5f0;
+    --card: #ffffff;
+    --text: #1a1a18;
+    --muted: #8a8880;
+    --border: #e4e0d8;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+  .app-shell {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Countdown */
+  .countdown-card {
+    background: var(--terra);
+    padding: 20px 24px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .countdown-card::before {
+    content: '🏃';
+    position: absolute;
+    right: 20px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 52px;
+    opacity: 0.15;
+  }
+  .countdown-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.6);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .countdown-event {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: white;
+    margin-bottom: 14px;
+  }
+  .countdown-numbers { display: flex; gap: 8px; }
+  .countdown-unit {
+    background: rgba(255,255,255,0.12);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    text-align: center;
+    min-width: 56px;
+  }
+  .countdown-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    line-height: 1;
+    color: white;
+    margin-bottom: 3px;
+  }
+  .countdown-unit-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.5);
+    font-weight: 600;
+  }
+
+  /* Header */
+  .app-header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .app-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    margin-bottom: 1px;
+  }
+  .app-subtitle { font-size: 12px; color: var(--muted); }
+
+  /* Month nav */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px 10px;
+  }
+  .month-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--text);
+  }
+  .nav-arrows { display: flex; gap: 8px; }
+  .arrow-btn {
+    width: 32px; height: 32px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--muted);
+    transition: all 0.15s;
+  }
+  .arrow-btn:hover { background: var(--text); color: white; border-color: var(--text); }
+
+  /* Stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 0 24px 14px;
+  }
+  .stat-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat-pill.s-green { background: var(--green-light); border-color: var(--green-mid); }
+  .stat-pill.s-orange { background: var(--orange-light); border-color: var(--orange-mid); }
+  .stat-pill.s-red { background: var(--red-light); border-color: var(--red-mid); }
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px; line-height: 1; margin-bottom: 3px;
+  }
+  .s-green .stat-num { color: var(--green); }
+  .s-orange .stat-num { color: var(--orange); }
+  .s-red .stat-num { color: var(--red); }
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+
+  /* Calendar */
+  .calendar-wrap { padding: 0 24px 16px; }
+  .day-labels { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 5px; }
+  .day-label {
+    text-align: center; font-size: 10px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 3px 0;
+  }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .day-cell {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 3px;
+    transition: transform 0.12s, box-shadow 0.12s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .day-cell:active { transform: scale(0.93); }
+  .day-cell.empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+  .day-cell.today { border: 2px solid var(--text); }
+  .day-cell.selected { box-shadow: 0 0 0 3px rgba(26,26,24,0.15); transform: scale(1.06); z-index: 2; }
+  .day-cell.green { background: var(--green-light); border-color: var(--green-mid); }
+  .day-cell.orange { background: var(--orange-light); border-color: var(--orange-mid); }
+  .day-cell.red { background: var(--red-light); border-color: var(--red-mid); }
+  .day-num { font-size: 12px; font-weight: 500; color: var(--text); line-height: 1; }
+  .green .day-num { color: var(--green); }
+  .orange .day-num { color: var(--orange); }
+  .red .day-num { color: var(--red); }
+  .day-icons { display: flex; gap: 2px; }
+  .day-icon { width: 6px; height: 6px; border-radius: 50%; }
+  .green .day-icon { background: var(--green); }
+  .orange .day-icon { background: var(--orange); }
+  .red .day-icon { background: var(--red); }
+
+  /* Training card */
+  .training-card {
+    margin: 0 24px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .training-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .training-header-icon {
+    width: 32px; height: 32px;
+    background: var(--terra-light);
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+  }
+  .training-header-text strong { display: block; font-size: 13px; font-weight: 500; color: var(--text); }
+  .training-header-text span { font-size: 11px; color: var(--muted); }
+  .training-body { padding: 12px 18px; }
+  .training-day-row {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 7px 0; border-bottom: 1px solid var(--border);
+  }
+  .training-day-row:last-child { border-bottom: none; }
+  .training-day-name {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.05em;
+    min-width: 26px; padding-top: 2px;
+  }
+  .training-day-content strong { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 1px; }
+  .training-day-content span { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .training-week-badge {
+    display: inline-block;
+    background: var(--terra-light); color: var(--terra);
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px; margin-bottom: 10px;
+  }
+
+  /* Log panel */
+  .log-panel {
+    margin: 0 24px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .log-header { padding: 14px 18px 12px; border-bottom: 1px solid var(--border); }
+  .log-date { font-family: 'DM Serif Display', serif; font-size: 17px; color: var(--text); margin-bottom: 2px; }
+  .log-hint { font-size: 11px; color: var(--muted); }
+  .toggle-list { padding: 6px 0; }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 18px; border-bottom: 1px solid var(--border);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info { display: flex; align-items: center; gap: 12px; }
+  .toggle-icon {
+    width: 36px; height: 36px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center; font-size: 19px;
+  }
+  .toggle-icon.workout { background: #e8f0fe; }
+  .toggle-icon.food { background: #e8f5ec; }
+  .toggle-icon.reading { background: #fef3e8; }
+  .toggle-text strong { display: block; font-size: 14px; font-weight: 500; color: var(--text); }
+  .toggle-text span { font-size: 11px; color: var(--muted); }
+  .switch { position: relative; width: 48px; height: 26px; cursor: pointer; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-track { position: absolute; inset: 0; background: var(--border); border-radius: 13px; transition: background 0.2s; }
+  .switch-thumb { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: white; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.2s; }
+  .switch input:checked ~ .switch-track { background: var(--green); }
+  .switch input:checked ~ .switch-thumb { transform: translateX(22px); }
+  .save-btn {
+    margin: 0 18px 18px;
+    width: calc(100% - 36px);
+    padding: 14px;
+    background: var(--text); color: white; border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .save-btn:hover { opacity: 0.88; }
+  .save-btn:active { transform: scale(0.98); }
+  .save-btn.saved { background: var(--green); }
+
+  /* Legend */
+  .legend { display: flex; justify-content: center; gap: 14px; padding: 0 24px 28px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+  .dot-g { background: var(--green); }
+  .dot-o { background: var(--orange); }
+  .dot-r { background: var(--red); }
+  .dot-n { background: var(--border); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <div class="countdown-card">
+    <div class="countdown-label">Race day countdown</div>
+    <div class="countdown-event">🇮🇹 Rome Half Marathon</div>
+    <div class="countdown-numbers">
+      <div class="countdown-unit"><div class="countdown-num" id="cd-days">--</div><div class="countdown-unit-label">Days</div></div>
+      <div class="countdown-unit"><div class="countdown-num" id="cd-hours">--</div><div class="countdown-unit-label">Hours</div></div>
+      <div class="countdown-unit"><div class="countdown-num" id="cd-mins">--</div><div class="countdown-unit-label">Mins</div></div>
+      <div class="countdown-unit"><div class="countdown-num" id="cd-secs">--</div><div class="countdown-unit-label">Secs</div></div>
+    </div>
+  </div>
+
+  <div class="app-header">
+    <div class="app-title">Health Tracker</div>
+    <div class="app-subtitle">Workouts · Eating · Reading · Rome 2026</div>
+  </div>
+
+  <div class="month-nav">
+    <div class="month-name" id="month-name"></div>
+    <div class="nav-arrows">
+      <button class="arrow-btn" onclick="changeMonth(-1)">&#8249;</button>
+      <button class="arrow-btn" onclick="changeMonth(1)">&#8250;</button>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-pill s-green"><div class="stat-num" id="stat-green">0</div><div class="stat-label">Full days</div></div>
+    <div class="stat-pill s-orange"><div class="stat-num" id="stat-orange">0</div><div class="stat-label">Partial</div></div>
+    <div class="stat-pill s-red"><div class="stat-num" id="stat-red">0</div><div class="stat-label">Rest days</div></div>
+  </div>
+
+  <div class="calendar-wrap">
+    <div class="day-labels">
+      <div class="day-label">Mo</div><div class="day-label">Tu</div><div class="day-label">We</div>
+      <div class="day-label">Th</div><div class="day-label">Fr</div><div class="day-label">Sa</div><div class="day-label">Su</div>
+    </div>
+    <div class="calendar-grid" id="calendar-grid"></div>
+  </div>
+
+  <div class="training-card">
+    <div class="training-header">
+      <div class="training-header-icon">🏃</div>
+      <div class="training-header-text">
+        <strong>Training plan</strong>
+        <span id="training-week-label">Rome Half Marathon</span>
+      </div>
+    </div>
+    <div class="training-body" id="training-body"></div>
+  </div>
+
+  <div class="log-panel">
+    <div class="log-header">
+      <div class="log-date" id="log-date">Today</div>
+      <div class="log-hint">Tap to toggle, then save</div>
+    </div>
+    <div class="toggle-list">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-icon workout">🏋️</div>
+          <div class="toggle-text"><strong>Worked out</strong><span>Exercise or physical activity</span></div>
+        </div>
+        <label class="switch"><input type="checkbox" id="workout-chk"><div class="switch-track"></div><div class="switch-thumb"></div></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-icon food">🥗</div>
+          <div class="toggle-text"><strong>Ate healthy</strong><span>Nutritious, balanced meals</span></div>
+        </div>
+        <label class="switch"><input type="checkbox" id="healthy-chk"><div class="switch-track"></div><div class="switch-thumb"></div></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-icon reading">📚</div>
+          <div class="toggle-text"><strong>Read a book</strong><span>At least a few pages today</span></div>
+        </div>
+        <label class="switch"><input type="checkbox" id="reading-chk"><div class="switch-track"></div><div class="switch-thumb"></div></label>
+      </div>
+    </div>
+    <button class="save-btn" id="save-btn" onclick="saveDay()">Save day</button>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot dot-g"></div> All three done</div>
+    <div class="legend-item"><div class="legend-dot dot-o"></div> One or two</div>
+    <div class="legend-item"><div class="legend-dot dot-r"></div> Neither</div>
+    <div class="legend-item"><div class="legend-dot dot-n"></div> Not logged</div>
+  </div>
+
+</div>
+
+<script>
+  // No service worker needed — localStorage handles data persistence
+
+  let data = {};
+  try { const s = localStorage.getItem('ht_data'); if (s) data = JSON.parse(s); } catch(e) {}
+
+  const today = new Date();
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth();
+  let selY = today.getFullYear();
+  let selM = today.getMonth();
+  let selD = today.getDate();
+
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function key(y, m, d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+  function color(entry) {
+    if (!entry) return '';
+    const count = (entry.workout ? 1 : 0) + (entry.healthy ? 1 : 0) + (entry.reading ? 1 : 0);
+    if (count === 3) return 'green';
+    if (count === 0) return 'red';
+    return 'orange';
+  }
+
+  function saveData() { try { localStorage.setItem('ht_data', JSON.stringify(data)); } catch(e) {} }
+
+  function renderCalendar() {
+    document.getElementById('month-name').textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+    const grid = document.getElementById('calendar-grid');
+    grid.innerHTML = '';
+
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const offset = firstDay === 0 ? 6 : firstDay - 1;
+    const total = new Date(viewYear, viewMonth + 1, 0).getDate();
+    let g = 0, o = 0, r = 0;
+
+    for (let i = 0; i < offset; i++) {
+      const e = document.createElement('div');
+      e.className = 'day-cell empty';
+      grid.appendChild(e);
+    }
+
+    for (let d = 1; d <= total; d++) {
+      const k = key(viewYear, viewMonth, d);
+      const entry = data[k];
+      const c = color(entry);
+      if (c === 'green') g++;
+      else if (c === 'orange') o++;
+      else if (c === 'red') r++;
+
+      const cell = document.createElement('div');
+      cell.className = 'day-cell' + (c ? ' ' + c : '');
+      const isToday = d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+      if (isToday) cell.classList.add('today');
+      const isSel = d === selD && viewMonth === selM && viewYear === selY;
+      if (isSel) cell.classList.add('selected');
+
+      const num = document.createElement('div');
+      num.className = 'day-num';
+      num.textContent = d;
+      cell.appendChild(num);
+
+      if (entry && (entry.workout || entry.healthy || entry.reading)) {
+        const icons = document.createElement('div');
+        icons.className = 'day-icons';
+        if (entry.workout) { const dot = document.createElement('div'); dot.className = 'day-icon'; icons.appendChild(dot); }
+        if (entry.healthy) { const dot = document.createElement('div'); dot.className = 'day-icon'; icons.appendChild(dot); }
+        if (entry.reading) { const dot = document.createElement('div'); dot.className = 'day-icon'; icons.appendChild(dot); }
+        cell.appendChild(icons);
+      }
+
+      cell.onclick = () => selectDay(d);
+      grid.appendChild(cell);
+    }
+
+    document.getElementById('stat-green').textContent = g;
+    document.getElementById('stat-orange').textContent = o;
+    document.getElementById('stat-red').textContent = r;
+  }
+
+  function selectDay(d) {
+    selY = viewYear; selM = viewMonth; selD = d;
+    const k = key(selY, selM, selD);
+    const entry = data[k] || {};
+    document.getElementById('workout-chk').checked = !!entry.workout;
+    document.getElementById('healthy-chk').checked = !!entry.healthy;
+    document.getElementById('reading-chk').checked = !!entry.reading;
+    const isToday = d === today.getDate() && selM === today.getMonth() && selY === today.getFullYear();
+    document.getElementById('log-date').textContent = isToday ? 'Today' : `${MONTHS[selM]} ${d}, ${selY}`;
+    document.getElementById('save-btn').textContent = 'Save day';
+    document.getElementById('save-btn').className = 'save-btn';
+    renderCalendar();
+    renderTraining(selY, selM, selD);
+  }
+
+  function saveDay() {
+    const k = key(selY, selM, selD);
+    data[k] = {
+      workout: document.getElementById('workout-chk').checked,
+      healthy: document.getElementById('healthy-chk').checked,
+      reading: document.getElementById('reading-chk').checked
+    };
+    saveData();
+    renderCalendar();
+    const btn = document.getElementById('save-btn');
+    btn.textContent = '✓ Saved!';
+    btn.className = 'save-btn saved';
+    setTimeout(() => { btn.textContent = 'Save day'; btn.className = 'save-btn'; }, 1500);
+  }
+
+  function changeMonth(dir) {
+    viewMonth += dir;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    renderCalendar();
+  }
+
+  // Countdown
+  function updateCountdown() {
+    const race = new Date('2026-10-18T09:00:00');
+    const diff = race - new Date();
+    if (diff <= 0) {
+      ['cd-days','cd-hours','cd-mins','cd-secs'].forEach(id => document.getElementById(id).textContent = '0');
+      return;
+    }
+    document.getElementById('cd-days').textContent = Math.floor(diff / 86400000);
+    document.getElementById('cd-hours').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2,'0');
+    document.getElementById('cd-mins').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2,'0');
+    document.getElementById('cd-secs').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2,'0');
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // Training plan
+  const PLAN_START = new Date('2026-05-18');
+  const WEEKLY = [
+    { day: 'Lun', name: 'Descanso total', detail: 'Recuperación muscular.' },
+    { day: 'Mar', name: 'Carrera Suave 30-50 min', detail: 'Rodaje a ritmo cómodo (puedes hablar).' },
+    { day: 'Mié', name: 'Descanso o Fuerza', detail: 'Sentadillas, planchas y core.' },
+    { day: 'Jue', name: 'Series / Cambios de ritmo', detail: '' },
+    { day: 'Vie', name: 'Descanso total', detail: 'Preparar el cuerpo para el fin de semana.' },
+    { day: 'Sáb', name: 'Paseo activo 30 min', detail: 'Mantener la movilidad sin cansar.' },
+    { day: 'Dom', name: 'Tirada Larga', detail: '' },
+  ];
+  const TIRADA = ['7 km','8 km','10 km','8 km (semana de descarga)','12 km','14 km','16 km','12 km (semana de descarga)','18 km (tu entrenamiento más largo)','12 km (empezamos a bajar)','8 km (mantener piernas activas)','¡DÍA DE LA CARRERA! 21.1 km 🎉'];
+  const SERIES = ['2 min rápido, 2 min lentos (5x)','2 min rápido, 2 min lentos (5x)','2 min rápido, 2 min lentos (5x)','2 min rápido, 2 min lentos (5x)','1 km rápido, descansa 2 min (4x)','1 km rápido, descansa 2 min (4x)','1 km rápido, descansa 2 min (4x)','1 km rápido, descansa 2 min (4x)','1 km rápido, descansa 2 min (4x)','10 min trote + 4x 800m a ritmo carrera (2 min descanso) + 5 min trote','10 min trote + 15 min cambios de ritmo (1 min rápido / 1 min lento) + 5 min trote','20 min trote suave + 4 rectas de 80m con buena técnica'];
+  const PHASE = ['Mes 1 – Construcción','Mes 1 – Construcción','Mes 1 – Construcción','Mes 1 – Construcción','Mes 2 – Resistencia','Mes 2 – Resistencia','Mes 2 – Resistencia','Mes 2 – Resistencia','Mes 3 – Pico & Tapering','Mes 3 – Pico & Tapering','Mes 3 – Pico & Tapering','Mes 3 – Carrera'];
+
+  function getWeek(date) {
+    const d = new Date(date); d.setHours(0,0,0,0);
+    const s = new Date(PLAN_START); s.setHours(0,0,0,0);
+    const diff = d - s;
+    if (diff < 0) return -1;
+    return Math.floor(diff / 604800000);
+  }
+
+  function renderTraining(y, m, d) {
+    const date = new Date(y, m, d);
+    const week = getWeek(date);
+    const body = document.getElementById('training-body');
+    const label = document.getElementById('training-week-label');
+
+    if (week < 0 || week >= 12) {
+      label.textContent = 'Rome Half Marathon';
+      body.innerHTML = '<p style="font-size:13px;color:var(--muted);padding:4px 0;">El plan empieza el lunes 19 de mayo 2026.</p>';
+      return;
+    }
+
+    const dow = date.getDay();
+    const dayIdx = dow === 0 ? 6 : dow - 1;
+    label.textContent = `Semana ${week + 1} · ${PHASE[week]}`;
+
+    const schedule = WEEKLY.map((s, i) => {
+      let detail = s.detail;
+      if (i === 3) detail = SERIES[week];
+      if (i === 6) detail = TIRADA[week];
+      return { ...s, detail, isToday: i === dayIdx };
+    });
+
+    body.innerHTML = `<div class="training-week-badge">Semana ${week + 1} de 12</div>` +
+      schedule.map(s => `
+        <div class="training-day-row" ${s.isToday ? 'style="background:#fdf5f3;"' : ''}>
+          <div class="training-day-name" ${s.isToday ? 'style="color:#c1604a;"' : ''}>${s.day}</div>
+          <div class="training-day-content">
+            <strong ${s.isToday ? 'style="color:#c1604a;"' : ''}>${s.name}${s.isToday ? ' ← hoy' : ''}</strong>
+            ${s.detail ? `<span>${s.detail}</span>` : ''}
+          </div>
+        </div>`).join('');
+  }
+
+  selectDay(today.getDate());
+</script>
+</body>
+</html>
